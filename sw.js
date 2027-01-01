@@ -1,4 +1,4 @@
-const CACHE = 'matematika-v4';
+const CACHE = 'matematika-v5';
 const FILES = [
   "./",
   "assets/img/aset-api.webp",
@@ -52,19 +52,60 @@ const FILES = [
   "js/pwa.js",
   "manifest.webmanifest"
 ];
+/* Pembaruan harus sampai tanpa pengguna menghapus cache manual:
+   - install: precache dengan cache:'reload' supaya tidak mengisi cache baru
+     dengan file lama dari HTTP cache (GitHub Pages max-age=600).
+   - skipWaiting + clients.claim: SW baru langsung aktif.
+   - fetch: html/css/js/manifest network-first (selalu versi terbaru bila
+     online, jatuh ke cache bila offline); gambar/ikon cache-first. */
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE)
+    .then(c => Promise.all(FILES.map(f =>
+      fetch(new Request(f, { cache: 'reload' })).then(res => { if (res.ok) return c.put(f, res); })
+    )))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('matematika-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const kunci = await caches.keys();
+    const lama = kunci.filter(n => n.startsWith('matematika-') && n !== CACHE);
+    await Promise.all(lama.map(n => caches.delete(n)));
+    await self.clients.claim();
+    /* Halaman yang sedang terbuka masih menjalankan JS/CSS versi lama dari
+       cache (penyebab "masih sama" di HP Wibi): bila ini pembaruan (ada cache
+       lama), muat ulang jendela terbuka sekali supaya versi baru tampil.
+       Pemasangan pertama tidak memicu muat ulang. Sesi soal tersimpan dan
+       bisa dilanjutkan, jadi muat ulang ini aman. */
+    if (lama.length) {
+      /* JANGAN ditunggu di waitUntil: fetch navigasi baru dilayani sesudah
+         aktivasi selesai, menunggu navigate di sini membuat buntu. */
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+        .then(jendela => jendela.forEach(c => c.navigate(c.url).catch(() => {})))
+        .catch(() => {});
+    }
+  })());
 });
+const berkasKode = url => /\.(?:html|css|js|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/');
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
-    if (res.ok || res.type === 'opaque') {
+  const url = new URL(e.request.url);
+  const simpan = res => {
+    if (res && (res.ok || res.type === 'opaque')) {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
     }
     return res;
-  })));
+  };
+  if (e.request.mode === 'navigate' || berkasKode(url)) {
+    // Network-first: perubahan langsung terlihat; offline jatuh ke cache.
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(simpan)
+      .catch(() => caches.match(e.request, { ignoreSearch: true })
+        .then(hit => hit || caches.match('index.html'))));
+  } else {
+    // Gambar/ikon/font: cache-first, tetap segarkan di latar.
+    e.respondWith(caches.match(e.request).then(hit => {
+      const jaringan = fetch(e.request).then(simpan).catch(() => hit);
+      return hit || jaringan;
+    }));
+  }
 });
