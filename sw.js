@@ -44,9 +44,10 @@ const FILES = [
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",
   "index.html",
+  "css/kalkulator.css",
+  "js/kalkulator.js",
   "js/app.js",
   "js/data.js",
-  "js/kalkulator.js",
   "js/pwa.js",
   "manifest.webmanifest"
 ];
