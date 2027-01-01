@@ -1,277 +1,88 @@
-/* ============================================================
-   Kalkulator melayang: tombol 🧮 hanya di halaman yang
-   mengandung soal (layar soal Latihan/Ujian/Tryout, layar
-   pembahasan latihan, pop-up pembahasan hasil). Ketuk tombol
-   membuka pop-up kalkulator di atas halaman — bukan menu baru.
-   Hitungan memakai parser ekspresi sendiri, tanpa eval.
-   ============================================================ */
-(function () {
-  'use strict';
+(() => {
+const SVG = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 7h7"/><path stroke-width="2.6" stroke-linecap="round" d="M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg>';
+const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; document.body.appendChild(e); return e; };
+const fab = el('button', 'kalk-fab', SVG);
+fab.type = 'button'; fab.setAttribute('aria-label', 'Buka kalkulator');
+const tombol = (daftar) => daftar.split(' ').map(t => `<button type="button" data-t="${t}"${'÷×−+'.includes(t) ? ' class="op"' : t === '=' ? ' class="sama"' : ''}>${t}</button>`).join('');
+const win = el('div', 'kalk', `<div class="kalk-kepala"><b>Kalkulator</b><button type="button" data-a="ilmiah" aria-pressed="false">Ilmiah</button><button type="button" data-a="tutup" aria-label="Tutup">✕</button></div>
+<div class="kalk-layar" aria-live="polite"><div class="kalk-ekspresi"></div><output>0</output></div>
+<div class="kalk-sains">${tombol('sin cos tan DEG log ln √ ^ x² π e 1/x ( )')}</div>
+<div class="kalk-dasar">${tombol('C ⌫ % ÷ 7 8 9 × 4 5 6 − 1 2 3 + ± 0 , =')}</div>`);
+win.hidden = true; win.setAttribute('role', 'dialog'); win.setAttribute('aria-label', 'Kalkulator');
 
-  /* ---------- aturan tampil ---------- */
-  // layar: null=peta/tab, 'mode', 'soal', 'bahas', 'hasil'
-  // popupAktif: null | 'keluar' | 'kirim' | indeks pembahasan hasil
-  function kalkulatorTampil(layar, popupAktif) {
-    if (popupAktif === 'keluar' || popupAktif === 'kirim') return false;
-    if (layar === 'soal' || layar === 'bahas') return true;
-    if (layar === 'hasil' && typeof popupAktif === 'number') return true;
-    return false;
+let x = '', derajat = true, selesai = false;
+const layarX = win.querySelector('.kalk-ekspresi'), out = win.querySelector('output');
+
+// Pengurai ekspresi sendiri (tanpa eval)
+function hitung(s) {
+  const t = s.replace(/,/g, '.').match(/\d+(\.\d*)?(E[+-]?\d+)?|\.\d+|sin|cos|tan|log|ln|[√πe^()+−×÷%-]/g) || [];
+  let i = 0;
+  const sudut = v => derajat ? v * Math.PI / 180 : v;
+  const fungsi = { sin: v => Math.sin(sudut(v)), cos: v => Math.cos(sudut(v)), tan: v => { const a = sudut(v); return Math.abs(Math.cos(a)) < 1e-12 ? NaN : Math.tan(a); }, log: Math.log10, ln: Math.log, '√': Math.sqrt };
+  const jumlah = () => { let v = kali(); while (['+', '−', '-'].includes(t[i])) v = t[i++] === '+' ? v + kali() : v - kali(); return v; };
+  const kali = () => { let v = unar(); for (;;) { if (t[i] === '×') { i++; v *= unar(); } else if (t[i] === '÷') { i++; v /= unar(); } else if (t[i] && !['+', '−', '-', ')', '^', '%'].includes(t[i])) v *= unar(); else return v; } };
+  const unar = () => t[i] === '−' || t[i] === '-' ? (i++, -unar()) : pangkat();
+  const pangkat = () => { let v = atom(); while (t[i] === '%') { i++; v /= 100; } return t[i] === '^' ? (i++, v ** unar()) : v; };
+  const atom = () => {
+    const k = t[i++];
+    if (k === '(') { const v = jumlah(); if (t[i] === ')') i++; return v; }
+    if (fungsi[k]) return fungsi[k](atom());
+    if (k === 'π') return Math.PI;
+    if (k === 'e') return Math.E;
+    return k === undefined ? NaN : Number(k);
+  };
+  const v = jumlah();
+  return i === t.length && Number.isFinite(v) ? Number(v.toPrecision(12)) : null;
+}
+const tulis = v => String(v).replace('.', ',').replace('e', 'E');
+
+function tekan(k) {
+  if (k === 'DEG' || k === 'RAD') { derajat = !derajat; win.querySelector('[data-t="DEG"],[data-t="RAD"]').textContent = derajat ? 'DEG' : 'RAD'; }
+  else {
+    if (selesai && /^([\d,πe(√]|sin|cos|tan|log|ln)$/.test(k)) x = '';
+    selesai = false;
+    if (k === 'C') x = '';
+    else if (k === '⌫') x = x.replace(/(sin\(|cos\(|tan\(|log\(|ln\(|√\(|.)$/, '');
+    else if (k === '=') { const v = hitung(x); if (v === null) { out.textContent = 'Tidak valid'; return; } layarX.textContent = x + ' ='; x = tulis(v); selesai = true; out.textContent = x; return; }
+    else if (['sin', 'cos', 'tan', 'log', 'ln', '√'].includes(k)) x += k + '(';
+    else if (k === 'x²') x += '^2';
+    else if (k === '1/x') x = x ? `1÷(${x})` : '1÷';
+    else if (k === '±') x = x ? (/^−\(.*\)$/.test(x) ? x.slice(2, -1) : `−(${x})`) : '−';
+    else if ('+−×÷'.includes(k)) x = x.replace(/[+×÷]$|(?<!\()−$/, '') + k;
+    else x += k;
   }
+  layarX.textContent = x;
+  const v = x ? hitung(x) : 0;
+  out.textContent = v === null ? '…' : tulis(v);
+}
 
-  /* ---------- parser ekspresi (tanpa eval) ---------- */
-  function tokenisasi(teks) {
-    const token = [];
-    let i = 0;
-    const s = String(teks).replace(/\s+/g, '');
-    while (i < s.length) {
-      const c = s[i];
-      if (/[0-9]/.test(c) || ((c === ',' || c === '.') && /[0-9]/.test(s[i + 1] || ''))) {
-        let j = i, sudahKoma = false;
-        while (j < s.length && (/[0-9]/.test(s[j]) || ((s[j] === ',' || s[j] === '.') && !sudahKoma))) {
-          if (s[j] === ',' || s[j] === '.') sudahKoma = true;
-          j++;
-        }
-        token.push({ jenis: 'angka', nilai: parseFloat(s.slice(i, j).replace(',', '.')) });
-        i = j;
-      } else if ('+-−×÷*/()√%^'.includes(c)) {
-        const peta = { '−': '-', '×': '*', '÷': '/' };
-        token.push({ jenis: peta[c] || c });
-        i++;
-      } else if (c === '²') {
-        token.push({ jenis: '^' }, { jenis: 'angka', nilai: 2 });
-        i++;
-      } else {
-        throw new Error('Ada tanda yang tidak dikenal. Periksa lagi hitungannya ya 🌱');
-      }
-    }
-    return token;
-  }
+function jepit(kiri, atas) {
+  win.style.left = Math.max(8, Math.min(kiri, innerWidth - win.offsetWidth - 8)) + 'px';
+  win.style.top = Math.max(8, Math.min(atas, innerHeight - win.offsetHeight - 8)) + 'px';
+}
+const posisi = () => jepit(parseFloat(win.style.left), parseFloat(win.style.top));
+function buka(ya) {
+  win.hidden = !ya;
+  if (!ya) return;
+  if (!win.style.left) jepit(innerWidth, innerHeight); else posisi();
+}
+fab.onclick = () => buka(win.hidden);
+win.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a === 'tutup') buka(false);
+  else if (b.dataset.a === 'ilmiah') { b.setAttribute('aria-pressed', win.classList.toggle('ilmiah')); posisi(); }
+  else tekan(b.dataset.t);
+});
 
-  function nilaiToken(token) {
-    let pos = 0;
-    const intip = () => token[pos];
-    const ambil = () => token[pos++];
-    const galat = () => { throw new Error('Hitungannya belum lengkap. Periksa lagi ya 🌱'); };
+const kepala = win.querySelector('.kalk-kepala');
+let geser = null;
+kepala.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; geser = [e.clientX - win.offsetLeft, e.clientY - win.offsetTop]; kepala.setPointerCapture(e.pointerId); });
+kepala.addEventListener('pointermove', e => { if (geser) jepit(e.clientX - geser[0], e.clientY - geser[1]); });
+['pointerup', 'pointercancel'].forEach(n => kepala.addEventListener(n, () => geser = null));
+addEventListener('resize', () => { if (!win.hidden) posisi(); });
 
-    function ekspresi() {
-      let v = suku();
-      while (intip() && (intip().jenis === '+' || intip().jenis === '-')) {
-        const op = ambil().jenis, kanan = suku();
-        v = op === '+' ? v + kanan : v - kanan;
-      }
-      return v;
-    }
-    function suku() {
-      let v = faktor();
-      for (;;) {
-        const t = intip();
-        if (t && (t.jenis === '*' || t.jenis === '/')) {
-          ambil();
-          const kanan = faktor();
-          if (t.jenis === '/') {
-            if (kanan === 0) throw new Error('Tidak bisa dibagi nol ya 🌱 Coba angka pembagi lain.');
-            v = v / kanan;
-          } else v = v * kanan;
-        } else if (t && (t.jenis === 'angka' || t.jenis === '(' || t.jenis === '√')) {
-          v = v * faktor(); // kali implisit: 2(3+4), 3√9
-        } else return v;
-      }
-    }
-    function faktor() {
-      const dasar = unary();
-      if (intip() && intip().jenis === '^') {
-        ambil();
-        return Math.pow(dasar, faktor());
-      }
-      return dasar;
-    }
-    function unary() {
-      const t = intip();
-      if (t && t.jenis === '-') { ambil(); return -unary(); }
-      if (t && t.jenis === '+') { ambil(); return unary(); }
-      if (t && t.jenis === '√') {
-        ambil();
-        const v = unary();
-        if (v < 0) throw new Error('Akar dari angka negatif tidak ada hasilnya 🌱');
-        return Math.sqrt(v);
-      }
-      return postfix();
-    }
-    function postfix() {
-      let v = primer();
-      while (intip() && intip().jenis === '%') { ambil(); v = v / 100; }
-      return v;
-    }
-    function primer() {
-      const t = ambil();
-      if (!t) galat();
-      if (t.jenis === 'angka') return t.nilai;
-      if (t.jenis === '(') {
-        const v = ekspresi();
-        if (!intip() || intip().jenis !== ')') galat();
-        ambil();
-        return v;
-      }
-      galat();
-    }
-    const hasil = ekspresi();
-    if (pos < token.length) galat();
-    return hasil;
-  }
-
-  /* Format Indonesia: ribuan titik, desimal koma, maks 10 desimal. */
-  function formatAngka(n) {
-    if (!isFinite(n)) return null;
-    const bulat = parseFloat(n.toFixed(10));
-    const negatif = bulat < 0 || Object.is(bulat, -0);
-    const mutlak = Math.abs(bulat);
-    let teks;
-    if (mutlak !== 0 && (mutlak >= 1e15 || mutlak < 1e-10)) {
-      teks = mutlak.toExponential(6).replace('.', ',').replace(/,?0+e/, 'e');
-    } else {
-      const [utuh, desimal] = mutlak.toFixed(10).split('.');
-      const grup = utuh.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-      const sisa = (desimal || '').replace(/0+$/, '');
-      teks = sisa ? grup + ',' + sisa : grup;
-    }
-    return (negatif && bulat !== 0 ? '−' : '') + teks;
-  }
-
-  function hitungEkspresi(teks) {
-    try {
-      if (!String(teks).trim()) return { ok: false, pesan: 'Ketik hitungannya dulu ya 🌱' };
-      const nilai = nilaiToken(tokenisasi(teks));
-      const hasil = formatAngka(nilai);
-      if (hasil === null) return { ok: false, pesan: 'Hasilnya terlalu besar untuk ditampilkan 🌱' };
-      return { ok: true, nilai, teks: hasil };
-    } catch (e) {
-      return { ok: false, pesan: e.message };
-    }
-  }
-
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { kalkulatorTampil, hitungEkspresi, formatAngka };
-  }
-  if (typeof document === 'undefined') return;
-
-  /* ---------- antarmuka: tombol melayang + pop-up ---------- */
-  let ekspresiKini = '';
-  let baruSelesai = false;   // habis menekan =
-  let kunciSesi = null;      // penanda sesi soal; ganti sesi = ingatan bersih
-
-  const tombol = document.createElement('button');
-  tombol.type = 'button';
-  tombol.className = 'tombol-kalkulator';
-  tombol.setAttribute('aria-label', 'Buka kalkulator');
-  tombol.textContent = '🧮';
-  tombol.style.display = 'none';
-
-  const latar = document.createElement('div');
-  latar.className = 'kalkulator-latar';
-  latar.style.display = 'none';
-  latar.innerHTML = `
-    <div class="kalkulator-kotak" role="dialog" aria-modal="true" aria-label="Kalkulator">
-      <button type="button" class="kalkulator-x" aria-label="Tutup kalkulator">✕</button>
-      <div class="kalkulator-layar">
-        <div class="kalkulator-ekspresi" id="kalkEkspresi">0</div>
-        <div class="kalkulator-pratinjau" id="kalkPratinjau"></div>
-      </div>
-      <div class="kalkulator-tombol"></div>
-    </div>`;
-
-  const TOMBOL = [
-    ['C', 'bersih'], ['(', '('], [')', ')'], ['%', '%'], ['÷', '÷'],
-    ['7', '7'], ['8', '8'], ['9', '9'], ['×', '×'], ['√', '√'],
-    ['4', '4'], ['5', '5'], ['6', '6'], ['−', '−'], ['x²', '²'],
-    ['1', '1'], ['2', '2'], ['3', '3'], ['+', '+'], ['±', '±'],
-    ['⌫', 'hapus'], ['0', '0'], [',', ','], ['=', 'sama']
-  ];
-  const wadahTombol = latar.querySelector('.kalkulator-tombol');
-  TOMBOL.forEach(([label, aksi]) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = label;
-    b.dataset.aksi = aksi;
-    if (aksi === 'sama') b.className = 'kalk-sama';
-    else if ('÷×−+'.includes(aksi)) b.className = 'kalk-operator';
-    else if (['bersih', 'hapus', '(', ')', '%', '√', '²', '±'].includes(aksi)) b.className = 'kalk-fungsi';
-    b.addEventListener('click', () => tekan(aksi));
-    wadahTombol.appendChild(b);
-  });
-
-  function gambarLayar(pesan) {
-    const elE = document.getElementById('kalkEkspresi');
-    const elP = document.getElementById('kalkPratinjau');
-    elE.textContent = ekspresiKini || '0';
-    if (pesan) { elP.textContent = pesan; elP.classList.add('galat'); return; }
-    elP.classList.remove('galat');
-    if (!ekspresiKini || baruSelesai) { elP.textContent = ''; return; }
-    const h = hitungEkspresi(ekspresiKini);
-    elP.textContent = h.ok ? '= ' + h.teks : '';
-  }
-
-  function tekan(aksi) {
-    if (aksi === 'bersih') { ekspresiKini = ''; baruSelesai = false; }
-    else if (aksi === 'hapus') { ekspresiKini = ekspresiKini.slice(0, -1); baruSelesai = false; }
-    else if (aksi === 'sama') {
-      const h = hitungEkspresi(ekspresiKini);
-      if (!h.ok) { gambarLayar(h.pesan); return; }
-      ekspresiKini = h.teks.replace(/\./g, ''); // hasil tanpa pemisah ribuan, siap dilanjut
-      baruSelesai = true;
-      gambarLayar();
-      document.getElementById('kalkPratinjau').textContent = '= ' + h.teks;
-      return;
-    } else if (aksi === '±') {
-      baruSelesai = false;
-      const cocok = ekspresiKini.match(/^(.*?)(−?)([0-9]+(?:,[0-9]*)?)$/);
-      if (cocok && cocok[3]) ekspresiKini = cocok[1] + (cocok[2] ? '' : '−') + cocok[3];
-      else if (ekspresiKini) ekspresiKini = '−(' + ekspresiKini + ')';
-      else ekspresiKini = '−';
-    } else {
-      const operator = '÷×−+%²)'.includes(aksi);
-      if (baruSelesai && !operator) ekspresiKini = ''; // angka baru sesudah =
-      baruSelesai = false;
-      ekspresiKini += aksi;
-    }
-    gambarLayar();
-  }
-
-  function bukaKalkulator() {
-    latar.style.display = '';
-    gambarLayar();
-  }
-  function tutupKalkulator() { latar.style.display = 'none'; }
-  tombol.addEventListener('click', bukaKalkulator);
-  latar.querySelector('.kalkulator-x').addEventListener('click', tutupKalkulator);
-  latar.addEventListener('click', e => { if (e.target === latar) tutupKalkulator(); });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && latar.style.display !== 'none') tutupKalkulator();
-  });
-
-  /* Tampil/sembunyi mengikuti layar aplikasi; ingatan angka
-     bertahan selama sesi soal yang sama, bersih di sesi baru. */
-  function perbaruiKalkulator() {
-    let tampil = false;
-    try {
-      tampil = kalkulatorTampil(
-        typeof layar !== 'undefined' ? layar : null,
-        typeof popupAktif !== 'undefined' ? popupAktif : null);
-      const S = (typeof pengguna !== 'undefined' && pengguna) ? pengguna.S : null;
-      if (S) {
-        const kunci = S.seed + '-' + S.mulai;
-        if (kunciSesi !== null && kunciSesi !== kunci) { ekspresiKini = ''; baruSelesai = false; }
-        kunciSesi = kunci;
-      }
-    } catch (e) { tampil = false; }
-    tombol.style.display = tampil ? '' : 'none';
-    if (!tampil) tutupKalkulator();
-  }
-
-  document.body.appendChild(tombol);
-  document.body.appendChild(latar);
-  if (typeof gambarIsi === 'function') {
-    const gambarAsli = gambarIsi;
-    gambarIsi = function () { gambarAsli(); perbaruiKalkulator(); };
-  }
-  perbaruiKalkulator();
+// Hanya tampil di halaman soal (latihan dan tryout); hitungan direset saat keluar
+const cek = () => { const ada = layar === 'soal'; fab.hidden = !ada; if (!ada) { buka(false); tekan('C'); } };
+new MutationObserver(cek).observe(document.getElementById('isi'), { childList: true });
+cek();
 })();
