@@ -1,4 +1,4 @@
-const CACHE = 'matematika-v2';
+const CACHE = 'matematika-v3';
 const FILES = [
   "./",
   "assets/img/aset-api.webp",
@@ -13,6 +13,7 @@ const FILES = [
   "assets/img/aset-ranting.webp",
   "assets/img/aset-tangan.webp",
   "assets/img/aset-tryout.webp",
+  "assets/img/ikon-kalkulator.webp",
   "assets/img/cover-rumus-01.webp",
   "assets/img/cover-rumus-02.webp",
   "assets/img/cover-rumus-03.webp",
