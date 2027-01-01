@@ -1,4 +1,4 @@
-const CACHE = 'matematika-v1';
+const CACHE = 'matematika-v2';
 const FILES = [
   "./",
   "assets/img/aset-api.webp",
@@ -46,6 +46,7 @@ const FILES = [
   "index.html",
   "js/app.js",
   "js/data.js",
+  "js/kalkulator.js",
   "js/pwa.js",
   "manifest.webmanifest"
 ];
