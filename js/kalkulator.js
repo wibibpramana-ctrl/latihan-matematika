@@ -63,10 +63,56 @@ function jepit(kiri, atas) {
 const posisi = () => jepit(parseFloat(win.style.left), parseFloat(win.style.top));
 function buka(ya) {
   win.hidden = !ya;
+  segarkanFab();
   if (!ya) return;
   if (!win.style.left) jepit(innerWidth, innerHeight); else posisi();
 }
-fab.onclick = () => buka(win.hidden);
+
+// FAB: semi transparan saat idle, berwarna penuh saat disentuh/digeser/pop-up terbuka
+let timerFab = null;
+function segarkanFab() {
+  fab.classList.add('aktif');
+  clearTimeout(timerFab);
+  timerFab = setTimeout(() => { if (win.hidden) fab.classList.remove('aktif'); }, 2500);
+}
+
+// FAB bisa digeser bebas; ketuk (tanpa geser) membuka pop-up
+const jepitFab = (kiri, atas) => {
+  fab.style.left = Math.max(4, Math.min(kiri, innerWidth - fab.offsetWidth - 4)) + 'px';
+  fab.style.top = Math.max(4, Math.min(atas, innerHeight - fab.offsetHeight - 4)) + 'px';
+  fab.style.right = 'auto';
+};
+try {
+  const simpan = JSON.parse(localStorage.getItem('kalk-fab-pos') || 'null');
+  if (simpan && isFinite(simpan.x) && isFinite(simpan.y)) jepitFab(simpan.x, simpan.y);
+} catch (e) { /* penyimpanan tidak tersedia: posisi awal kanan tengah */ }
+let tarik = null, abaikanKlik = 0;
+fab.addEventListener('pointerdown', e => {
+  tarik = { id: e.pointerId, x0: e.clientX, y0: e.clientY, kiri: fab.offsetLeft, atas: fab.offsetTop, geser: false };
+  try { fab.setPointerCapture(e.pointerId); } catch (err) {}
+  segarkanFab();
+});
+fab.addEventListener('pointermove', e => {
+  if (!tarik || e.pointerId !== tarik.id) return;
+  const dx = e.clientX - tarik.x0, dy = e.clientY - tarik.y0;
+  if (!tarik.geser && Math.hypot(dx, dy) < 8) return;
+  tarik.geser = true;
+  jepitFab(tarik.kiri + dx, tarik.atas + dy);
+  segarkanFab();
+});
+const lepasFab = e => {
+  if (!tarik || e.pointerId !== tarik.id) return;
+  const digeser = tarik.geser;
+  tarik = null;
+  abaikanKlik = Date.now();
+  if (digeser) {
+    try { localStorage.setItem('kalk-fab-pos', JSON.stringify({ x: fab.offsetLeft, y: fab.offsetTop })); } catch (err) {}
+  } else if (e.type === 'pointerup') buka(win.hidden);
+  segarkanFab();
+};
+fab.addEventListener('pointerup', lepasFab);
+fab.addEventListener('pointercancel', lepasFab);
+fab.onclick = e => { if (e.detail === 0 && Date.now() - abaikanKlik > 400) buka(win.hidden); };
 win.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.a === 'tutup') buka(false);
@@ -79,10 +125,10 @@ let geser = null;
 kepala.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; geser = [e.clientX - win.offsetLeft, e.clientY - win.offsetTop]; kepala.setPointerCapture(e.pointerId); });
 kepala.addEventListener('pointermove', e => { if (geser) jepit(e.clientX - geser[0], e.clientY - geser[1]); });
 ['pointerup', 'pointercancel'].forEach(n => kepala.addEventListener(n, () => geser = null));
-addEventListener('resize', () => { if (!win.hidden) posisi(); });
+addEventListener('resize', () => { if (!win.hidden) posisi(); if (fab.style.left) jepitFab(fab.offsetLeft, fab.offsetTop); });
 
 // Hanya tampil di halaman soal (latihan dan tryout); hitungan direset saat keluar
-const cek = () => { const ada = layar === 'soal'; fab.hidden = !ada; if (!ada) { buka(false); tekan('C'); } };
+const cek = () => { const ada = layar === 'soal'; fab.hidden = !ada; if (!ada) { buka(false); tekan('C'); fab.classList.remove('aktif'); } };
 new MutationObserver(cek).observe(document.getElementById('isi'), { childList: true });
 cek();
 })();
