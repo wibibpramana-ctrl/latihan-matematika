@@ -1,7 +1,7 @@
 (() => {
-const SVG = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 7h7"/><path stroke-width="2.6" stroke-linecap="round" d="M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg>';
+const IKON = '<img src="assets/img/ikon-kalkulator.webp" alt="" aria-hidden="true" draggable="false">';
 const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; document.body.appendChild(e); return e; };
-const fab = el('button', 'kalk-fab', SVG);
+const fab = el('button', 'kalk-fab', IKON);
 fab.type = 'button'; fab.setAttribute('aria-label', 'Buka kalkulator');
 const tombol = (daftar) => daftar.split(' ').map(t => `<button type="button" data-t="${t}"${'÷×−+'.includes(t) ? ' class="op"' : t === '=' ? ' class="sama"' : ''}>${t}</button>`).join('');
 const win = el('div', 'kalk', `<div class="kalk-kepala"><b>Kalkulator</b><button type="button" data-a="ilmiah" aria-pressed="false">Ilmiah</button><button type="button" data-a="tutup" aria-label="Tutup">✕</button></div>
