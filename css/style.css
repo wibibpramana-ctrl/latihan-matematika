@@ -389,20 +389,3 @@ button.kartu-rumus:active{transform:translateY(4px) scale(.99);box-shadow:none}
 /* ---------- PWA: instal aplikasi ---------- */
 .tombol-instal{display:block;width:100%;margin-top:calc(52*var(--u));padding:calc(36*var(--u));border:none;border-radius:99px;background:var(--hijau);color:#FEFAF1;font-weight:800;font-size:calc(46*var(--u));box-shadow:0 4px 0 #173B32}
 .tombol-instal:active{transform:translateY(4px);box-shadow:none}
-
-/* ---------- kalkulator melayang (layar soal) ---------- */
-.tombol-kalkulator{position:fixed;z-index:45;right:max(16px,calc(50vw - 199px));bottom:calc(112px + env(safe-area-inset-bottom));width:58px;height:58px;border:none;border-radius:50%;background:var(--hijau);color:#FEFAF1;font-size:27px;line-height:1;box-shadow:0 5px 0 #173B32,0 10px 22px #2B211855;cursor:pointer}
-.tombol-kalkulator:active{transform:translateY(4px);box-shadow:0 1px 0 #173B32,0 6px 14px #2B211855}
-.kalkulator-latar{position:fixed;inset:0;z-index:50;background:#2B211866;display:flex;align-items:flex-end;justify-content:center}
-.kalkulator-kotak{position:relative;width:min(100%,430px);background:#FCF6EA;border-radius:26px 26px 0 0;border-top:3px solid var(--garis);padding:20px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 34px #2B211855}
-.kalkulator-x{position:absolute;right:14px;top:12px;width:36px;height:36px;padding:0;border-radius:50%;border:2px solid #DFC59C;background:#F6EBD5;color:#7A5A2E;font-size:16px;font-weight:800;cursor:pointer}
-.kalkulator-layar{background:#FEFAF1;border:2px solid var(--garis);border-radius:16px;padding:14px 48px 10px 16px;min-height:74px;text-align:right;overflow:hidden}
-.kalkulator-ekspresi{font-size:30px;font-weight:800;color:#2B2118;word-break:break-all;line-height:1.2}
-.kalkulator-pratinjau{font-size:16px;font-weight:700;color:var(--hijau);min-height:22px}
-.kalkulator-pratinjau.galat{color:#B5542D;font-size:14px}
-.kalkulator-tombol{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:14px}
-.kalkulator-tombol button{height:54px;border:none;border-radius:14px;background:#fff;color:#2B2118;font:800 20px Nunito,sans-serif;box-shadow:0 3px 0 #DDD2C4;cursor:pointer}
-.kalkulator-tombol button:active{transform:translateY(3px);box-shadow:none}
-.kalkulator-tombol .kalk-operator{background:#E4EDDD;color:var(--hijau)}
-.kalkulator-tombol .kalk-fungsi{background:#F6EBD5;color:#7A5A2E}
-.kalkulator-tombol .kalk-sama{grid-column:span 2;background:var(--hijau);color:#FEFAF1;box-shadow:0 3px 0 #173B32}

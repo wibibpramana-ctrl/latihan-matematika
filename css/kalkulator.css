@@ -1,0 +1,19 @@
+.kalk-fab{position:fixed;z-index:25;right:max(16px,calc(50vw - 199px));bottom:calc(20px + env(safe-area-inset-bottom));width:56px;height:56px;border:2px solid #D9A441;border-radius:50%;background:var(--hijau);color:#fff;display:grid;place-items:center;box-shadow:0 4px 0 #17361F}
+.kalk{position:fixed;z-index:26;width:min(264px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;background:var(--krem);border:2px solid var(--hijau);border-radius:20px;box-shadow:0 10px 28px #0004;font-family:Nunito,sans-serif}
+.kalk[hidden],.kalk-fab[hidden]{display:none}
+.kalk button{font:700 17px Nunito,sans-serif;min-height:40px;border:1px solid var(--garis);border-radius:12px;background:#FFFDF8;color:#33291F;cursor:pointer;padding:0 6px}
+.kalk button:active{background:#E3EDE2}
+.kalk-kepala{display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--hijau);color:#fff;cursor:move;touch-action:none;user-select:none}
+.kalk-kepala b{flex:1}
+.kalk .kalk-kepala button{min-height:32px;min-width:34px;font-size:13px}
+.kalk .kalk-kepala [aria-pressed=true]{background:#D9A441}
+.kalk-layar{padding:6px 12px;text-align:right;overflow-wrap:anywhere}
+.kalk-ekspresi{min-height:18px;font-size:14px;color:#6B5A48}
+.kalk-layar output{font-size:28px;font-weight:800;color:var(--hijau)}
+.kalk-dasar,.kalk-sains{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:0 8px 8px}
+.kalk-sains{display:none;grid-template-columns:repeat(5,1fr)}
+.kalk.ilmiah .kalk-sains{display:grid}
+.kalk .kalk-sains button{min-height:34px;font-size:14px;background:#E3EDE2;padding:0}
+.kalk .op{background:#F4E4BC}
+.kalk .sama{background:var(--hijau);color:#fff}
+#isi:has(.kartu-soal)::after{content:'';display:block;height:calc(80px + env(safe-area-inset-bottom))}
